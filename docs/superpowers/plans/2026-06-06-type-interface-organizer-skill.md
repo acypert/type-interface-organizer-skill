@@ -328,7 +328,7 @@ describe("analyze-types report mode", () => {
 Run:
 
 ```bash
-npm test -- --runInBand
+npm test
 ```
 
 Expected: tests fail because the analyzer is still the generated template.
@@ -681,7 +681,7 @@ main();
 Run:
 
 ```bash
-npm test -- --runInBand
+npm test
 npm run typecheck
 git add skills/type-interface-organizer/scripts/analyze-types.ts tests package.json package-lock.json
 git commit -m "feat: report duplicate and inline TypeScript types"
@@ -723,7 +723,7 @@ it("applies conservative inline replacements and leaves exported APIs unchanged"
 Run:
 
 ```bash
-npm test -- --runInBand
+npm test
 ```
 
 Expected: the new apply test fails because apply mode does not edit files yet.
@@ -822,7 +822,7 @@ function main(): void {
 Run:
 
 ```bash
-npm test -- --runInBand
+npm test
 npm run typecheck
 git add skills/type-interface-organizer/scripts/analyze-types.ts tests/analyze-types.test.ts
 git commit -m "feat: apply conservative inline type replacements"
@@ -862,7 +862,7 @@ expect(usage).toContain("const duplicateSummary: GameSummary = first;");
 Run:
 
 ```bash
-npm test -- --runInBand
+npm test
 ```
 
 Expected: test fails because duplicate declarations are only reported.
@@ -917,7 +917,7 @@ Update apply mode to call `applySameFileDuplicateRemoval(project, report)` after
 Run:
 
 ```bash
-npm test -- --runInBand
+npm test
 npm run typecheck
 git add skills/type-interface-organizer/scripts/analyze-types.ts tests
 git commit -m "feat: remove conservative duplicate type declarations"
