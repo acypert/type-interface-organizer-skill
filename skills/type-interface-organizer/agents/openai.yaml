@@ -1,0 +1,4 @@
+interface:
+  display_name: "Type Interface Organizer"
+  short_description: "Organize TypeScript type definitions."
+  default_prompt: "Analyze this TypeScript repo for duplicated type/interface declarations and hardcoded inline types, then propose conservative cleanup edits."

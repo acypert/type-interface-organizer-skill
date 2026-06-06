@@ -1,0 +1,18 @@
+{
+  "name": "type-interface-organizer-skill",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "validate:skill": "uv run --with pyyaml python3 /Users/cypera/.codex/skills/.system/skill-creator/scripts/quick_validate.py skills/type-interface-organizer"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "ts-morph": "^25.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.0",
+    "vitest": "^4.1.8"
+  }
+}
