@@ -13,3 +13,38 @@ The planned skill will:
 
 Design and implementation planning live under `docs/superpowers/`.
 
+## Install
+
+```bash
+./install.sh
+```
+
+Default install target is `~/.agents/skills/type-interface-organizer`. Pass a path to install elsewhere:
+
+```bash
+./install.sh ~/.codex/skills
+```
+
+Start a new Codex session after installation so the skill metadata is reloaded.
+
+## Validate
+
+```bash
+npm test
+npm run typecheck
+npm run validate:skill
+```
+
+## Analyzer
+
+Report mode:
+
+```bash
+npx tsx skills/type-interface-organizer/scripts/analyze-types.ts --repo /path/to/typescript-repo --format markdown --out /tmp/type-report.md
+```
+
+Conservative apply mode:
+
+```bash
+npx tsx skills/type-interface-organizer/scripts/analyze-types.ts --repo /path/to/typescript-repo --apply conservative --out /tmp/type-report.md
+```
