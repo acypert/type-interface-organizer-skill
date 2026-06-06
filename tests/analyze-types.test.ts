@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 const repoRoot = resolve(import.meta.dirname, "..");
 const analyzer = join(repoRoot, "skills/type-interface-organizer/scripts/analyze-types.ts");
 const fixture = join(repoRoot, "tests/fixtures/basic");
+const duplicateFixture = join(repoRoot, "tests/fixtures/duplicate");
 
 function runAnalyzer(args: string[]) {
   return execFileSync("npx", ["tsx", analyzer, ...args], {
@@ -18,6 +19,12 @@ function runAnalyzer(args: string[]) {
 function copyFixture(): string {
   const workDir = mkdtempSync(join(tmpdir(), "type-interface-fixture-"));
   cpSync(fixture, workDir, { recursive: true });
+  return workDir;
+}
+
+function copyDuplicateFixture(): string {
+  const workDir = mkdtempSync(join(tmpdir(), "type-interface-duplicate-fixture-"));
+  cpSync(duplicateFixture, workDir, { recursive: true });
   return workDir;
 }
 
@@ -59,6 +66,21 @@ describe("analyze-types report mode", () => {
       expect(report).toContain("Sport");
     } finally {
       rmSync(outDir, { recursive: true, force: true });
+    }
+  });
+
+  it("removes conservative duplicate internal declarations and rewrites references", () => {
+    const workDir = copyDuplicateFixture();
+    const markdownPath = join(workDir, "report.md");
+
+    try {
+      runAnalyzer(["--repo", workDir, "--apply", "conservative", "--out", markdownPath]);
+
+      const usage = readFileSync(join(workDir, "src/usage.ts"), "utf8");
+      expect(usage).not.toContain("type DuplicateGameSummary");
+      expect(usage).toContain('const duplicateSummary: GameSummary = { id: "1", sport: "NFL" };');
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
     }
   });
 });

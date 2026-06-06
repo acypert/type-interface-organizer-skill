@@ -401,6 +401,56 @@ function applyConservativeInlineEdits(project: Project, report: AnalyzerReport):
   return edits;
 }
 
+function declarationNodeForRecord(
+  project: Project,
+  declaration: NamedTypeRecord
+): TypeAliasDeclaration | InterfaceDeclaration | undefined {
+  const sourceFile = project.getSourceFileOrThrow(declaration.filePath);
+  return declaration.kind === "type"
+    ? sourceFile.getTypeAlias(declaration.name)
+    : sourceFile.getInterface(declaration.name);
+}
+
+function replaceDuplicateReferences(
+  duplicateNode: TypeAliasDeclaration | InterfaceDeclaration,
+  canonical: NamedTypeRecord
+): void {
+  for (const reference of duplicateNode.findReferencesAsNodes()) {
+    if (reference.getFirstAncestor((ancestor) => ancestor === duplicateNode)) continue;
+
+    const referenceFile = reference.getSourceFile();
+    reference.replaceWithText(canonical.name);
+    ensureTypeImport(referenceFile, canonical.name, canonical.filePath);
+  }
+}
+
+function applyConservativeDuplicateDeclarationEdits(project: Project, report: AnalyzerReport): number {
+  let edits = 0;
+
+  for (const group of report.duplicateDeclarations) {
+    const exportedCanonicals = group.declarations.filter((declaration) => declaration.exported);
+    if (exportedCanonicals.length !== 1) continue;
+
+    const [canonical] = exportedCanonicals;
+    for (const duplicate of group.declarations) {
+      if (duplicate.id === canonical.id || duplicate.exported) continue;
+
+      const duplicateNode = declarationNodeForRecord(project, duplicate);
+      if (!duplicateNode) continue;
+
+      replaceDuplicateReferences(duplicateNode, canonical);
+      duplicateNode.remove();
+      edits += 1;
+    }
+  }
+
+  if (edits > 0) {
+    project.saveSync();
+  }
+
+  return edits;
+}
+
 function renderMarkdown(report: AnalyzerReport): string {
   const lines = [
     "# Type Interface Organizer Report",
@@ -477,6 +527,7 @@ function main(): void {
 
   if (options.apply === "conservative") {
     applyConservativeInlineEdits(project, report);
+    applyConservativeDuplicateDeclarationEdits(project, report);
   }
 
   writeReport(options, report);
