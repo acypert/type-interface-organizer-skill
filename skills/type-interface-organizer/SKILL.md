@@ -18,23 +18,26 @@ Use this skill for TypeScript-only repositories when the user asks to analyze, d
 
 ## Analyzer Commands
 
-Prefer repo-local dependencies when available:
+From an installed skill directory:
 
 ```bash
-npx tsx /path/to/type-interface-organizer/scripts/analyze-types.ts --repo /path/to/repo --format markdown --out /tmp/type-report.md
-npx tsx /path/to/type-interface-organizer/scripts/analyze-types.ts --repo /path/to/repo --format json --out /tmp/type-report.json
+cd /path/to/type-interface-organizer
+npx tsx scripts/analyze-types.ts --repo /path/to/repo --format markdown --out /tmp/type-report.md
+npx tsx scripts/analyze-types.ts --repo /path/to/repo --format json --out /tmp/type-report.json
 ```
 
-If the target repo does not have `tsx`, `typescript`, or `ts-morph`, use an ephemeral runner:
+If the skill was copied without `install.sh`, install its runtime dependencies first:
 
 ```bash
-npm exec --yes --package tsx --package typescript --package ts-morph -- tsx /path/to/type-interface-organizer/scripts/analyze-types.ts --repo /path/to/repo --format markdown --out /tmp/type-report.md
+cd /path/to/type-interface-organizer
+npm install --omit=dev
 ```
 
 Apply conservative edits only after reviewing report mode:
 
 ```bash
-npx tsx /path/to/type-interface-organizer/scripts/analyze-types.ts --repo /path/to/repo --apply conservative --out /tmp/type-report.md
+cd /path/to/type-interface-organizer
+npx tsx scripts/analyze-types.ts --repo /path/to/repo --apply conservative --out /tmp/type-report.md
 ```
 
 ## Conservative Edit Rules

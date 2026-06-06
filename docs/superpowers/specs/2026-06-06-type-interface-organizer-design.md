@@ -39,6 +39,7 @@ The skill should be concise and script-assisted:
 ```text
 type-interface-organizer/
 ├── SKILL.md
+├── package.json
 ├── agents/
 │   └── openai.yaml
 └── scripts/
@@ -240,5 +241,5 @@ Implementation should proceed in small steps:
 ## Implementation Decisions
 
 - Default install target: user-local `~/.agents/skills/type-interface-organizer`, because this is a generic user-authored skill. Use `~/.codex/skills` only when the user explicitly asks for a Codex-home install.
-- Runner strategy: keep the skill lightweight and do not vendor dependencies. The analyzer should run with repo-local TypeScript dependencies when available, and otherwise use an ephemeral package runner for `tsx`, `typescript`, and `ts-morph`.
+- Runner strategy: keep the repository lightweight and do not commit `node_modules`. Include a small runtime `package.json` inside the skill, and let `install.sh` install `tsx`, `typescript`, and `ts-morph` into the target skill directory so installed copies can resolve their dependencies.
 - Validation fixtures: do not ship bulky fixtures inside the skill. Create a small temporary TypeScript fixture repo during validation, then remove or leave it only under the current workspace `work/` directory.

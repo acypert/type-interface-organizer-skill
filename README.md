@@ -40,11 +40,14 @@ npm run validate:skill
 Report mode:
 
 ```bash
-npx tsx skills/type-interface-organizer/scripts/analyze-types.ts --repo /path/to/typescript-repo --format markdown --out /tmp/type-report.md
+cd skills/type-interface-organizer
+npm install --omit=dev
+npx tsx scripts/analyze-types.ts --repo /path/to/typescript-repo --format markdown --out /tmp/type-report.md
 ```
 
 Conservative apply mode:
 
 ```bash
-npx tsx skills/type-interface-organizer/scripts/analyze-types.ts --repo /path/to/typescript-repo --apply conservative --out /tmp/type-report.md
+cd skills/type-interface-organizer
+npx tsx scripts/analyze-types.ts --repo /path/to/typescript-repo --apply conservative --out /tmp/type-report.md
 ```

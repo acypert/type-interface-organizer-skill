@@ -16,6 +16,7 @@
 - Create `.gitignore`: ignore local dependencies, build outputs, temporary reports, and validation fixtures.
 - Create `install.sh`: copy `skills/type-interface-organizer` into the target skill root.
 - Create `skills/type-interface-organizer/SKILL.md`: workflow, analyzer usage, conservative edit policy, and verification rules.
+- Create `skills/type-interface-organizer/package.json`: runtime dependencies for installed skill copies.
 - Create `skills/type-interface-organizer/agents/openai.yaml`: UI metadata for the skill.
 - Create `skills/type-interface-organizer/scripts/analyze-types.ts`: TypeScript AST analyzer and conservative apply engine.
 - Create `tests/analyze-types.test.ts`: regression tests for report mode and conservative inline replacement.
@@ -100,6 +101,12 @@ mkdir -p "$target_root"
 rm -rf "$target_dir"
 cp -R "$repo_root/skills/type-interface-organizer" "$target_dir"
 
+if command -v npm >/dev/null 2>&1; then
+  npm install --omit=dev --prefix "$target_dir" --silent
+else
+  echo "npm was not found; install runtime dependencies in $target_dir before running the analyzer."
+fi
+
 echo "Installed type-interface-organizer to $target_dir"
 echo "Start a new Codex session to make the skill visible."
 ```
@@ -138,23 +145,26 @@ Use this skill for TypeScript-only repositories when the user asks to analyze, d
 
 ## Analyzer Commands
 
-Prefer repo-local dependencies when available:
+From an installed skill directory:
 
 ```bash
-npx tsx /path/to/type-interface-organizer/scripts/analyze-types.ts --repo /path/to/repo --format markdown --out /tmp/type-report.md
-npx tsx /path/to/type-interface-organizer/scripts/analyze-types.ts --repo /path/to/repo --format json --out /tmp/type-report.json
+cd /path/to/type-interface-organizer
+npx tsx scripts/analyze-types.ts --repo /path/to/repo --format markdown --out /tmp/type-report.md
+npx tsx scripts/analyze-types.ts --repo /path/to/repo --format json --out /tmp/type-report.json
 ```
 
-If the target repo does not have `tsx`, `typescript`, or `ts-morph`, use an ephemeral runner:
+If the skill was copied without `install.sh`, install its runtime dependencies first:
 
 ```bash
-npm exec --yes --package tsx --package typescript --package ts-morph -- tsx /path/to/type-interface-organizer/scripts/analyze-types.ts --repo /path/to/repo --format markdown --out /tmp/type-report.md
+cd /path/to/type-interface-organizer
+npm install --omit=dev
 ```
 
 Apply conservative edits only after reviewing report mode:
 
 ```bash
-npx tsx /path/to/type-interface-organizer/scripts/analyze-types.ts --repo /path/to/repo --apply conservative --out /tmp/type-report.md
+cd /path/to/type-interface-organizer
+npx tsx scripts/analyze-types.ts --repo /path/to/repo --apply conservative --out /tmp/type-report.md
 ```
 
 ## Conservative Edit Rules

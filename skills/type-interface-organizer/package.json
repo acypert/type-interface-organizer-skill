@@ -1,0 +1,12 @@
+{
+  "name": "type-interface-organizer-skill-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "ts-morph": "^25.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.0"
+  }
+}
+
