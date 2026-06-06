@@ -63,4 +63,21 @@ describe("analyze-types report mode", () => {
   });
 });
 
-export { copyFixture, runAnalyzer };
+describe("analyze-types apply mode", () => {
+  it("applies conservative inline replacements and leaves exported APIs unchanged", () => {
+    const workDir = copyFixture();
+    const markdownPath = join(workDir, "report.md");
+
+    try {
+      runAnalyzer(["--repo", workDir, "--apply", "conservative", "--out", markdownPath]);
+
+      const usage = readFileSync(join(workDir, "src/usage.ts"), "utf8");
+      expect(usage).toContain('import type { GameSummary, Sport } from "./types";');
+      expect(usage).toContain('const defaultSport: Sport = "NFL";');
+      expect(usage).toContain("function loadGames(sport: Sport): GameSummary[]");
+      expect(usage).toContain('export function exportedLoader(sport: "NFL" | "NBA" | "MLB")');
+    } finally {
+      rmSync(workDir, { recursive: true, force: true });
+    }
+  });
+});

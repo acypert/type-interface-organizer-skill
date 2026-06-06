@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import {
   type InterfaceDeclaration,
   Node,
@@ -322,6 +322,85 @@ function analyze(options: CliOptions): AnalyzerReport {
   };
 }
 
+function importPath(fromFile: SourceFile, toFilePath: string): string {
+  let path = relative(dirname(fromFile.getFilePath()), toFilePath).replace(/\\/g, "/");
+  path = path.replace(/\.(tsx?|jsx?)$/, "");
+  return path.startsWith(".") ? path : `./${path}`;
+}
+
+function ensureTypeImport(sourceFile: SourceFile, typeName: string, targetFilePath: string): void {
+  if (sourceFile.getFilePath() === targetFilePath) return;
+
+  const moduleSpecifier = importPath(sourceFile, targetFilePath);
+  const existing = sourceFile.getImportDeclaration(
+    (declaration) => declaration.getModuleSpecifierValue() === moduleSpecifier
+  );
+
+  if (existing) {
+    const names = existing.getNamedImports().map((named) => named.getName());
+    if (!names.includes(typeName)) {
+      existing.addNamedImport(typeName);
+    }
+    existing.setIsTypeOnly(true);
+    return;
+  }
+
+  sourceFile.addImportDeclaration({
+    isTypeOnly: true,
+    moduleSpecifier,
+    namedImports: [typeName]
+  });
+}
+
+function findTypeNodeForMatch(sourceFile: SourceFile, match: InlineMatchRecord): TypeNode | undefined {
+  return candidateInlineTypeNodes(sourceFile).find((node) => {
+    const pos = position(node);
+    return pos.line === match.line && pos.column === match.column && compact(node.getText()) === match.inlineText;
+  });
+}
+
+function applyConservativeInlineEdits(project: Project, report: AnalyzerReport): number {
+  const safeMatches = report.inlineMatches.exact.filter((match) => match.safeToApply);
+  let edits = 0;
+
+  const byFile = new Map<string, InlineMatchRecord[]>();
+  for (const match of safeMatches) {
+    const matches = byFile.get(match.filePath) ?? [];
+    matches.push(match);
+    byFile.set(match.filePath, matches);
+  }
+
+  for (const [filePath, matches] of byFile.entries()) {
+    const sourceFile = project.getSourceFileOrThrow(filePath);
+    const importsToAdd = new Map<string, Set<string>>();
+    const sortedMatches = [...matches].sort((left, right) => right.line - left.line || right.column - left.column);
+
+    for (const match of sortedMatches) {
+      const node = findTypeNodeForMatch(sourceFile, match);
+      if (!node) continue;
+
+      node.replaceWithText(match.canonicalName);
+      edits += 1;
+
+      const typeNames = importsToAdd.get(match.canonicalFilePath) ?? new Set<string>();
+      typeNames.add(match.canonicalName);
+      importsToAdd.set(match.canonicalFilePath, typeNames);
+    }
+
+    for (const [targetFilePath, typeNames] of importsToAdd.entries()) {
+      for (const typeName of typeNames) {
+        ensureTypeImport(sourceFile, typeName, targetFilePath);
+      }
+    }
+  }
+
+  if (edits > 0) {
+    project.saveSync();
+  }
+
+  return edits;
+}
+
 function renderMarkdown(report: AnalyzerReport): string {
   const lines = [
     "# Type Interface Organizer Report",
@@ -380,7 +459,26 @@ function writeReport(options: CliOptions, report: AnalyzerReport): void {
 
 function main(): void {
   const options = parseArgs(process.argv.slice(2));
-  const report = analyze(options);
+  const project = createProject(options);
+  const declarations = collectDeclarations(project, options);
+  const inlineMatches = collectInlineMatches(project, options, declarations);
+  const report: AnalyzerReport = {
+    summary: {
+      repo: options.repo,
+      tsconfig: projectTsconfig(options),
+      declarationCount: declarations.length,
+      inlineExactMatchCount: inlineMatches.exact.length,
+      safeInlineEditCount: inlineMatches.exact.filter((match) => match.safeToApply).length
+    },
+    declarations,
+    duplicateDeclarations: findDuplicates(declarations),
+    inlineMatches
+  };
+
+  if (options.apply === "conservative") {
+    applyConservativeInlineEdits(project, report);
+  }
+
   writeReport(options, report);
 }
 
